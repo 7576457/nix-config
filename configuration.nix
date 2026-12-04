@@ -23,17 +23,31 @@
 
   nixpkgs.config.allowUnfree = true;
 
-  systemd.user.services.soteria = {
-    description = "Soteria polkit authentication agent";
-    wantedBy = [ "graphical-session.target" ];
-    wants = [ "graphical-session.target" ];
-    after = [ "graphical-session.target" ];
-    serviceConfig = {
-      Type = "simple";
-      ExecStart = "${pkgs.soteria}/bin/soteria";
-      Restart = "on-failure";
-      RestartSec = 1;
-      TimeoutStopSec = 10;
+  systemd = {
+    user.services.soteria = {
+      description = "Soteria polkit authentication agent";
+      wantedBy = [ "graphical-session.target" ];
+      wants = [ "graphical-session.target" ];
+      after = [ "graphical-session.target" ];
+      serviceConfig = {
+        Type = "simple";
+        ExecStart = "${pkgs.soteria}/bin/soteria";
+        Restart = "on-failure";
+        RestartSec = 1;
+        TimeoutStopSec = 10;
+      };
+    };
+    services.throne = {
+      description = "throne (headless)";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "network-online.target" ];
+      wants = [ "network-online.target" ];
+      path = [ "/run/wrappers" ];
+      serviceConfig = {
+        ExecStart = "${pkgs.throne}/bin/Throne --headless --data-dir=/var/lib/throne";
+        StateDirectory = "throne";
+        Restart = "always";
+      };
     };
   };
 
@@ -46,13 +60,12 @@
       "wheel"        
     ];
     packages = with pkgs; [
-      obsidian
-      telegram-desktop
+      # telegram-desktop
       thunderbird
-      vscode
+      codex
     ];
   };
 
-  system.stateVersion = "26.11";
+  system.stateVersion = "26.05";
 }
 

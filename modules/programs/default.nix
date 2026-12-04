@@ -1,4 +1,5 @@
 {
+  imports = [ /home/hehs/Ski/nix/module.nix ];
   programs = {
     firefox.enable = true;
     git = {
@@ -14,29 +15,22 @@
       enable = true;
       enableVirtualCamera = true;
     };
-    niri = {
-      enable = true;
-      useNautilus = true;
-    };
+    niri.enable = true;
     waybar.enable = true;
-    nautilus-open-any-terminal = {
-      enable = true;
-      terminal = "alacritty";
-    };
     dconf.enable = true;
-    htop.enable = true; 
-    throne = {
-      enable = true;
-      tunMode = {
-        enable = true;
-        setuid = true;
-      };
-    };
     steam = {
       enable = true;
       remotePlay.openFirewall = true;
       dedicatedServer.openFirewall = true;
     };
     gamemode.enable = true;
+    bash.promptInit = ''
+      source ${./branch-info.sh}
+      PROMPT_COLOR="1;31m"
+      ((UID)) && PROMPT_COLOR="1;32m"
+      PS1='$(__git_line)\n\[\e['"$PROMPT_COLOR"'\][\u@\h:\w]\$\[\e[0m\] '
+    '';
+    ski.enable = true;
   };
 }
+

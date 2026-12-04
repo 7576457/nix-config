@@ -3,32 +3,70 @@
 let
   unstable = import <nixpkgs-unstable> { };
 
-  base = with pkgs; [ curl wget just gh soteria fastfetch alacritty glib ntfs3g exfat ];
-  wayland = with pkgs; [ wl-gammarelay-rs wl-clipboard ];
-  python = with pkgs; [ python3 unstable.uv unstable.ruff unstable.ty ];
-  editors = with pkgs; [ helix delta ];
-  tui = with pkgs; [ bluetui joshuto ];
-  gui = with pkgs; [ nautilus file-roller gnome-boxes qbittorrent adwaita-icon-theme rofi ];
-  gaming = with pkgs; [ lutris wineWow64Packages.staging winetricks ];
-  network = with pkgs; [ unstable.amnezia-vpn sing-box ];
-  ocr = with pkgs; [ grim slurp imagemagick tesseract ];
+  system = with pkgs; [ exfat glib ntfs3g soteria alacritty thronectl ];
+  cli = with pkgs; [ curl fastfetch just wget ];
+  tui = with pkgs; [ bluetui btop ];
+  dev = with pkgs; [ delta gh gram helix vscode ];
+  python = with pkgs; [ python3 unstable.ruff unstable.ty unstable.uv  distrobox ];
   lsp = with pkgs; [
+    kdlfmt
+    markdown-oxide
+    marksman
     nil
     nixfmt
     rust-analyzer
+    taplo
     typescript-language-server
     vscode-langservers-extracted
     yaml-language-server
-    taplo
-    kdlfmt
-    marksman
-    markdown-oxide
   ];
+  wayland = with pkgs; [ cliphist hyprpicker wl-clipboard wl-gammarelay-rs wtype xwayland-satellite ];
+  screenshot = with pkgs; [ grim imagemagick slurp tesseract ];
+  desktop = with pkgs; [ adwaita-icon-theme bemenu file-roller obsidian rofi ];
+  media = with pkgs; [ imv mpv playerctl ];
+  network = with pkgs; [ qbittorrent unstable.amnezia-vpn ];
+  virt = with pkgs; [ gnome-boxes ];
+  gaming = with pkgs; [ lutris winetricks wineWow64Packages.staging ];
+  comms = with pkgs; [ discord materialgram thunderbird ];
 
-  craftapps = import (builtins.fetchGit {
+  steam-tui = let
+    src = builtins.fetchGit {
+      url = "https://github.com/vanyapoker/steam-tui";
+      ref = "refs/tags/v0.5.0";
+    };
+
+  in pkgs.rustPlatform.buildRustPackage {
+    pname = "steam-tui";
+    version = "0.5.0";
+    inherit src;
+    cargoLock.lockFile = "${src}/Cargo.lock";
+    cargoBuildFlags = [ "-p" "steam-tui" "-p" "steam-client" ];
+    nativeBuildInputs = [
+      pkgs.pkg-config
+      pkgs.cmake
+      pkgs.perl
+      pkgs.gnumake
+      pkgs.python3
+      pkgs.git
+      pkgs.rustPlatform.bindgenHook
+    ];
+    buildInputs = [ pkgs.openssl pkgs.zlib pkgs.zlib.static ];
+    doCheck = false;
+
+    preBuild = ''
+      unset AWS_LC_SYS_USE_SYSTEM
+    '';
+
+    postInstall = ''
+      so=$(find target -name 'libsteamclient.so' -not -path '*/deps/*' | head -n1)
+      echo "libsteamclient: $so"
+      install -Dm755 "$so" "$out/bin/libsteamclient.so"
+    '';
+  };
+  nix-craftapps = import (builtins.fetchGit {
     url = "https://github.com/olafkfreund/nix-craftapps";
   }) { inherit pkgs; };
-  craftappsList = with craftapps; [ photocraft wordcraft gridcraft pdfcraft ];
+  craftapps = with nix-craftapps; [ photocraft wordcraft gridcraft pdfcraft ];
 
 in
 {
@@ -37,20 +75,15 @@ in
       meta = "fastfetch";
       rebuild = "sudo nixos-rebuild switch";
       edit = "sudo hx /etc/nixos/configuration.nix";
-      btr = "cat /sys/class/power_supply/BAT0/capacity";
+      bat = "cat /sys/class/power_supply/BAT0/capacity";
     };
-    systemPackages = lib.concatLists [
-      base
-      wayland
-      python
-      editors
-      tui
-      gui
-      gaming
-      network
-      lsp
-      ocr
-      craftappsList
+    sessionVariables = {
+      THRONE_KEY_FILE = "$HOME/.config/throne/api-key";
+    };
+    systemPackages = lib.concatLists [      
+      system cli tui dev python lsp
+      wayland screenshot desktop craftapps media
+      comms network virt (gaming ++ [ steam-tui ])
     ];
   };
 }

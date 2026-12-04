@@ -2,7 +2,8 @@
   imports = [
     ./environment.nix
     ./fonts.nix
-    ./programs.nix
+    ./programs
     ./services.nix
+    ./lock-screen.nix
   ];
 }
