@@ -4,7 +4,7 @@ let
   unstable = import <nixpkgs-unstable> { };
 
   system = with pkgs; [ exfat glib ntfs3g soteria alacritty thronectl ];
-  cli = with pkgs; [ curl fastfetch just wget ];
+  cli = with pkgs; [ curl fastfetch just wget typora micro ];
   tui = with pkgs; [ bluetui btop ];
   dev = with pkgs; [ delta gh gram helix vscode ];
   python = with pkgs; [ python3 unstable.ruff unstable.ty unstable.uv  distrobox ];
